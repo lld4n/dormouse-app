@@ -1,9 +1,18 @@
 name: Release
-run-name: Release from ${{ github.ref_name }}
+run-name: Release (${{ inputs.bump }}) from ${{ github.ref_name }}
 
 on:
   workflow_dispatch:
     inputs:
+      bump:
+        description: Version increment
+        required: true
+        default: patch
+        type: choice
+        options:
+          - patch
+          - minor
+          - major
       prerelease:
         description: Mark the GitHub Release as a prerelease
         required: true
@@ -11,12 +20,71 @@ on:
         type: boolean
 
 concurrency:
-  group: release-${{ github.ref }}
+  group: release
   cancel-in-progress: false
 
 jobs:
-  release:
+  prepare:
+    name: Version and release notes
+    if: github.ref == 'refs/heads/master'
+    permissions:
+      contents: write
+    runs-on: macos-latest
+    outputs:
+      notes: ${{ steps.metadata.outputs.notes }}
+      sha: ${{ steps.metadata.outputs.sha }}
+      version: ${{ steps.metadata.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.3.11
+
+      - name: Cache Bun packages
+        uses: actions/cache@v4
+        with:
+          path: ~/.bun/install/cache
+          key: bun-${{ runner.os }}-${{ hashFiles('bun.lock') }}
+          restore-keys: bun-${{ runner.os }}-
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Create version commit
+        env:
+          BUMP: ${{ inputs.bump }}
+        run: |
+          current=$(bun -p "require('./package.json').version")
+          if [ "$(git log -1 --pretty=%s)" = "chore(release): v$current" ] && ! git rev-parse "v$current" >/dev/null 2>&1; then
+            echo "Reusing pending release v$current"
+          else
+            bun run version:bump "$BUMP"
+            bun run version:check
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add package.json bun.lock src-tauri/Cargo.toml src-tauri/Cargo.lock src-tauri/tauri.conf.json
+            version=$(bun -p "require('./package.json').version")
+            git commit -m "chore(release): v$version"
+            git push origin HEAD:master
+          fi
+
+      - name: Prepare release metadata
+        id: metadata
+        run: |
+          version=$(bun -p "require('./package.json').version")
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          delimiter="RELEASE_NOTES_$(date +%s)"
+          echo "notes<<$delimiter" >> "$GITHUB_OUTPUT"
+          bun run release:notes >> "$GITHUB_OUTPUT"
+          echo "$delimiter" >> "$GITHUB_OUTPUT"
+
+  build:
     name: ${{ matrix.name }}
+    needs: prepare
     permissions:
       contents: write
     strategy:
@@ -34,9 +102,10 @@ jobs:
 
     runs-on: ${{ matrix.platform }}
     timeout-minutes: 60
-
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.prepare.outputs.sha }}
 
       - uses: oven-sh/setup-bun@v2
         with:
@@ -49,12 +118,17 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: src-tauri
+          cache-on-failure: true
 
-      - name: Install frontend dependencies
+      - name: Cache Bun packages
+        uses: actions/cache@v4
+        with:
+          path: ~/.bun/install/cache
+          key: bun-${{ runner.os }}-${{ hashFiles('bun.lock') }}
+          restore-keys: bun-${{ runner.os }}-
+
+      - name: Install dependencies
         run: bun install --frozen-lockfile
-
-      - name: Check versions, frontend and Rust
-        run: bun run check
 
       - name: Build and upload release assets
         uses: tauri-apps/tauri-action@v1
@@ -65,6 +139,7 @@ jobs:
           tauriScript: bun tauri
           tagName: v__VERSION__
           releaseName: dormouse v__VERSION__
-          generateReleaseNotes: true
+          releaseBody: ${{ needs.prepare.outputs.notes }}
+          releaseCommitish: ${{ needs.prepare.outputs.sha }}
           releaseDraft: true
           prerelease: ${{ inputs.prerelease }}
