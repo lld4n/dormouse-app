@@ -24,8 +24,7 @@ Commit messages follow Conventional Commits (`type(scope): subject`). Running `b
 1. Open **Actions → Release → Run workflow** in GitHub.
 2. Choose a `patch`, `minor` or `major` version increment and whether this is a prerelease.
 3. The workflow updates all application manifests, creates and pushes a `chore(release): v<version>` commit, and generates grouped release notes from Conventional Commits since the previous tag.
-4. It builds a universal macOS bundle and a Windows x64 bundle, then creates a draft GitHub Release.
-5. Download and smoke-test the installers from the draft, then publish it.
+4. It builds a universal macOS bundle and a Windows x64 bundle, then publishes the GitHub Release.
 
 The same flow can be started from the CLI:
 
