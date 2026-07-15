@@ -4,7 +4,7 @@ on:
   pull_request:
   push:
     branches:
-      - main
+      - master
   workflow_dispatch:
 
 concurrency:
@@ -55,4 +55,3 @@ jobs:
         with:
           args: ${{ matrix.args }}
           tauriScript: bun tauri
-

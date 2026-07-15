@@ -25,7 +25,7 @@ The interface supports English and Russian. It initially follows the system lang
    bun run version:set 0.2.0
    ```
 
-2. Commit and push the version change to `main`.
+2. Commit and push the version change to `master`.
 3. Open **Actions → Release → Run workflow** in GitHub.
 4. The workflow builds a universal macOS bundle and a Windows x64 bundle, then creates a draft GitHub Release named `dormouse v<version>`.
 5. Download and smoke-test the installers from the draft, then publish it.
