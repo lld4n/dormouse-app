@@ -1,0 +1,33 @@
+{
+  "name": "dormouse-app",
+  "private": true,
+  "version": "0.1.0",
+  "packageManager": "bun@1.3.11",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc && vite build",
+    "check": "bun run version:check && bun run build && cargo test --manifest-path src-tauri/Cargo.toml --locked",
+    "preview": "vite preview",
+    "version:check": "bun scripts/check-version.ts",
+    "version:set": "bun scripts/set-version.ts",
+    "tauri": "tauri"
+  },
+  "dependencies": {
+    "@tauri-apps/api": "2.11.1",
+    "@tauri-apps/plugin-opener": "2.5.4",
+    "i18next": "26.3.6",
+    "react": "19.2.7",
+    "react-dom": "19.2.7",
+    "react-i18next": "17.0.9"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "2.11.4",
+    "@types/react": "19.2.17",
+    "@types/react-dom": "19.2.3",
+    "@vitejs/plugin-react": "6.0.3",
+    "sass": "1.101.0",
+    "typescript": "6.0.3",
+    "vite": "8.1.4"
+  }
+}

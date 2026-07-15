@@ -1,0 +1,16 @@
+{
+  "home": {
+    "title": "dormouse",
+    "tagline": "a personal archive of your data"
+  },
+  "greeting": {
+    "placeholder": "Enter your name…",
+    "action": "Greet",
+    "result": "Hello, {{name}}!"
+  },
+  "language": {
+    "label": "Language",
+    "en": "EN",
+    "ru": "RU"
+  }
+}

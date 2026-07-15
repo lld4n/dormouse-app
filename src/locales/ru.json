@@ -1,0 +1,16 @@
+{
+  "home": {
+    "title": "dormouse",
+    "tagline": "личный архив твоих данных"
+  },
+  "greeting": {
+    "placeholder": "Введи имя…",
+    "action": "Поздороваться",
+    "result": "Привет, {{name}}!"
+  },
+  "language": {
+    "label": "Язык",
+    "en": "EN",
+    "ru": "RU"
+  }
+}
